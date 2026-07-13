@@ -1,6 +1,9 @@
 import { Controller, Get, Module } from "@nestjs/common";
 
+import { PublicRoute } from "./security/authorization.decorators";
+
 @Controller("health")
+@PublicRoute()
 class HealthController {
   @Get()
   getHealth() {

@@ -1,4 +1,16 @@
+import { readDemoSession } from "./auth-session";
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, "");
+
+function requestHeaders(includeJson = false) {
+  const token = readDemoSession()?.token?.trim();
+
+  return {
+    Accept: "application/json",
+    ...(includeJson ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+}
 
 export type PlatformOffer = {
   id: string;
@@ -139,9 +151,7 @@ export type PlatformLoginResponse = {
 async function fetchJson<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     credentials: "include",
-    headers: {
-      Accept: "application/json"
-    }
+    headers: requestHeaders()
   });
 
   if (!response.ok) {
@@ -155,10 +165,7 @@ async function postJson<TResponse, TBody>(path: string, body: TBody): Promise<TR
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     credentials: "include",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json"
-    },
+    headers: requestHeaders(true),
     body: JSON.stringify(body)
   });
 

@@ -12,6 +12,8 @@ import {
 } from "@nestjs/common";
 import { IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
+import { PublicRoute } from "../../common/security/authorization.decorators";
+
 class CommercialPresentationAccessDto {
   @IsString()
   @IsNotEmpty()
@@ -99,6 +101,7 @@ class CommercialPresentationService {
 }
 
 @Controller("commercial/presentation")
+@PublicRoute()
 class CommercialPresentationController {
   constructor(private readonly commercialPresentation: CommercialPresentationService) {}
 

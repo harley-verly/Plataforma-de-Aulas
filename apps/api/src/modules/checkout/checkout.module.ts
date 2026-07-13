@@ -2,6 +2,7 @@ import { Body, Controller, Get, Module, Param, Post } from "@nestjs/common";
 import { IsEmail, IsOptional, IsString, MinLength } from "class-validator";
 
 import { DemoStoreService } from "../../common/demo-store.service";
+import { PublicRoute } from "../../common/security/authorization.decorators";
 
 class CreateCheckoutSessionDto {
   @IsString()
@@ -20,6 +21,7 @@ class CreateCheckoutSessionDto {
 }
 
 @Controller("checkout")
+@PublicRoute()
 class CheckoutController {
   constructor(private readonly demoStore: DemoStoreService) {}
 

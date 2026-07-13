@@ -1,7 +1,15 @@
-import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException
+} from "@nestjs/common";
+
+import { isDemoModeEnabled } from "./security/runtime-mode";
+import type { PlatformIdentity, PlatformRole } from "./security/security.types";
 
 type ApprovalState = "pending_review" | "approved" | "needs_adjustment";
-type Role = "super_admin" | "platform_admin" | "producer" | "affiliate" | "student" | "support";
 type VideoProvider = "panda" | "youtube";
 type CourseStatus = "publicado" | "rascunho";
 type CourseModality = "Online" | "Presencial" | "Híbrido";
@@ -59,16 +67,13 @@ interface DemoCourse {
   modules: DemoModule[];
 }
 
-interface DemoUser {
-  fullName: string;
-  email: string;
+interface DemoUser extends PlatformIdentity {
   password: string;
-  role: Role;
 }
 
 @Injectable()
 export class DemoStoreService {
-  private readonly roleRoute: Record<Role, string> = {
+  private readonly roleRoute: Record<PlatformRole, string> = {
     super_admin: "/admin",
     platform_admin: "/admin",
     producer: "/studio",
@@ -413,7 +418,7 @@ export class DemoStoreService {
   ]);
 
   private checkoutEvents: Array<Record<string, unknown>> = [];
-  private webhookEvents: Array<Record<string, unknown>> = [];
+  private webhookEvents = new Map<string, Record<string, unknown>>();
   private readonly users = new Map<string, DemoUser>([
     [
       "aluno@plataforma.local",
@@ -464,6 +469,12 @@ export class DemoStoreService {
 
   private normalizeEmail(email: string) {
     return email.trim().toLowerCase();
+  }
+
+  private ensureDemoMode() {
+    if (!isDemoModeEnabled()) {
+      throw new ServiceUnavailableException("Autenticacao demo indisponivel neste ambiente.");
+    }
   }
 
   getHome() {
@@ -542,6 +553,7 @@ export class DemoStoreService {
   }
 
   register(input: { fullName: string; email: string; password: string }) {
+    this.ensureDemoMode();
     const normalizedEmail = this.normalizeEmail(input.email);
 
     if (this.users.has(normalizedEmail)) {
@@ -568,7 +580,8 @@ export class DemoStoreService {
     };
   }
 
-  login(input: { email: string; password: string }) {
+  authenticate(input: { email: string; password: string }) {
+    this.ensureDemoMode();
     const normalizedEmail = this.normalizeEmail(input.email);
     const user = this.users.get(normalizedEmail);
 
@@ -577,26 +590,10 @@ export class DemoStoreService {
     }
 
     return {
-      message: "Login realizado com sucesso.",
-      session: {
-        token: `demo.${user.role}.${Date.now()}`,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        nextRoute: this.roleRoute[user.role]
-      }
-    };
-  }
-
-  getCurrentUser() {
-    const adminUser = this.users.get("admin@plataforma.local");
-
-    return {
-      fullName: adminUser?.fullName ?? "Operação Plataforma",
-      email: adminUser?.email ?? "admin@plataforma.local",
-      role: adminUser?.role ?? "platform_admin",
-      route: this.roleRoute.platform_admin
-    };
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role
+    } satisfies PlatformIdentity;
   }
 
   getLearningOverview() {
@@ -737,7 +734,7 @@ export class DemoStoreService {
       },
       finance: {
         lastCheckoutCount: this.checkoutEvents.length,
-        webhookEventsReceived: this.webhookEvents.length
+        webhookEventsReceived: this.webhookEvents.size
       },
       recentActivity: [
         {
@@ -761,7 +758,7 @@ export class DemoStoreService {
         {
           who: "Webhooks Asaas",
           what: "receberam eventos",
-          target: `${this.webhookEvents.length} payloads`,
+          target: `${this.webhookEvents.size} payloads`,
           when: "hoje"
         }
       ],
@@ -834,16 +831,24 @@ export class DemoStoreService {
     return session;
   }
 
-  recordAsaasWebhook(payload: Record<string, unknown>) {
+  recordAsaasWebhook(eventId: string, payload: Record<string, unknown>, rawBodySha256: string) {
+    if (this.webhookEvents.has(eventId)) {
+      return {
+        status: "duplicate" as const,
+        eventId
+      };
+    }
+
     const event = {
       receivedAt: new Date().toISOString(),
       provider: "asaas",
+      rawBodySha256,
       payload
     };
-    this.webhookEvents.unshift(event);
+    this.webhookEvents.set(eventId, event);
     return {
-      message: "Webhook registrado em modo sandbox-first",
-      event
+      status: "processed" as const,
+      eventId
     };
   }
 }

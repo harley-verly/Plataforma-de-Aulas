@@ -5,6 +5,7 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       APP_STAGE: staging
+      DEMO_MODE: "true"
       API_PORT: 4000
       DATABASE_URL: ${DATABASE_URL}
       REDIS_URL: ${REDIS_URL}
@@ -16,6 +17,7 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET}
       ASAAS_ENV: sandbox
       ASAAS_API_KEY: ${ASAAS_API_KEY}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN}
       CORS_ORIGIN: https://aulas.abasolucoesetecnologia.com.br
       PORTAL_LEADS_PRESENTATION_INTAKE_URL: ${PORTAL_LEADS_PRESENTATION_INTAKE_URL:-https://api.abasolucoesetecnologia.com.br/v1/public/commercial-intakes/plataforma-de-aulas}
       PORTAL_LEADS_SERVICE_TOKEN: ${PORTAL_LEADS_SERVICE_TOKEN}

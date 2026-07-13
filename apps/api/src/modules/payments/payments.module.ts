@@ -1,35 +1,48 @@
-import { Body, Controller, Module, Post } from "@nestjs/common";
-import { IsObject, IsOptional, IsString } from "class-validator";
+import { Body, Controller, HttpCode, Module, Post, Req, UseGuards } from "@nestjs/common";
+import { IsNotEmpty, IsObject, IsOptional, IsString } from "class-validator";
 
-import { DemoStoreService } from "../../common/demo-store.service";
+import { PublicRoute } from "../../common/security/authorization.decorators";
+import type { AuthenticatedRequest } from "../../common/security/security.types";
+import { AsaasWebhookGuard } from "./asaas-webhook.guard";
+import { AsaasWebhookService } from "./asaas-webhook.service";
 
 class AsaasWebhookDto {
   @IsString()
+  @IsNotEmpty()
+  id!: string;
+
+  @IsString()
+  @IsNotEmpty()
   event!: string;
 
   @IsOptional()
   @IsString()
-  payment?: string;
+  dateCreated?: string;
 
+  @IsOptional()
   @IsObject()
-  payload!: Record<string, unknown>;
+  payment?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsObject()
+  payload?: Record<string, unknown>;
 }
 
 @Controller("payments/webhooks")
 class PaymentsController {
-  constructor(private readonly demoStore: DemoStoreService) {}
+  constructor(private readonly asaasWebhook: AsaasWebhookService) {}
 
   @Post("asaas")
-  asaas(@Body() body: AsaasWebhookDto) {
-    return this.demoStore.recordAsaasWebhook({
-      event: body.event,
-      payment: body.payment,
-      payload: body.payload
-    });
+  @HttpCode(200)
+  @PublicRoute()
+  @UseGuards(AsaasWebhookGuard)
+  asaas(@Req() request: AuthenticatedRequest, @Body() body: AsaasWebhookDto) {
+    return this.asaasWebhook.process(request, body);
   }
 }
 
 @Module({
-  controllers: [PaymentsController]
+  controllers: [PaymentsController],
+  providers: [AsaasWebhookGuard, AsaasWebhookService]
 })
 export class PaymentsModule {}

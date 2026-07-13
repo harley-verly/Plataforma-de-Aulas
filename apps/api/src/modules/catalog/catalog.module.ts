@@ -1,8 +1,10 @@
 import { Controller, Get, Module, Param } from "@nestjs/common";
 
 import { DemoStoreService } from "../../common/demo-store.service";
+import { PublicRoute } from "../../common/security/authorization.decorators";
 
 @Controller("catalog")
+@PublicRoute()
 class CatalogController {
   constructor(private readonly demoStore: DemoStoreService) {}
 
