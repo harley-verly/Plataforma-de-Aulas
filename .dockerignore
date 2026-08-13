@@ -1,0 +1,16 @@
+﻿.git
+node_modules
+.pnpm-store
+dist
+build
+.next
+.turbo
+coverage
+output
+.playwright-cli
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+99-LOCAL-VAULT
